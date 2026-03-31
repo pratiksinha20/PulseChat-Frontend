@@ -64,3 +64,692 @@
     @apply bg-background text-foreground font-sans antialiased selection:bg-primary selection:text-primary-foreground;
   }
 }
+
+/* ========================================
+   EMOJI PICKER
+   ======================================== */
+
+.emoji-picker-container {
+  position: absolute;
+  bottom: 100%;
+  right: 0;
+  width: 340px;
+  max-height: 420px;
+  background: linear-gradient(135deg, hsl(224 71.4% 6.5%), hsl(224 71.4% 8%));
+  border: 1px solid hsl(217.2 32.6% 22%);
+  border-radius: 16px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.05);
+  display: flex;
+  flex-direction: column;
+  z-index: 100;
+  animation: emojiPickerSlideIn 0.2s ease-out;
+  backdrop-filter: blur(20px);
+  margin-bottom: 8px;
+}
+
+@keyframes emojiPickerSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.emoji-picker-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  border-bottom: 1px solid hsl(217.2 32.6% 17.5%);
+}
+
+.emoji-picker-search-icon {
+  width: 16px;
+  height: 16px;
+  color: hsl(215 20.2% 55%);
+  flex-shrink: 0;
+}
+
+.emoji-picker-search-input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-size: 13px;
+  color: hsl(210 20% 98%);
+}
+
+.emoji-picker-search-input::placeholder {
+  color: hsl(215 20.2% 45%);
+}
+
+.emoji-picker-close-btn {
+  padding: 4px;
+  border-radius: 6px;
+  color: hsl(215 20.2% 55%);
+  cursor: pointer;
+  transition: all 0.15s;
+  background: transparent;
+  border: none;
+}
+
+.emoji-picker-close-btn:hover {
+  background: hsl(217.2 32.6% 22%);
+  color: hsl(210 20% 98%);
+}
+
+.emoji-picker-tabs {
+  display: flex;
+  gap: 2px;
+  padding: 8px 12px 4px;
+  border-bottom: 1px solid hsl(217.2 32.6% 15%);
+}
+
+.emoji-picker-tab {
+  flex: 1;
+  padding: 6px 4px;
+  font-size: 18px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.15s;
+  background: transparent;
+  border: none;
+  opacity: 0.5;
+  text-align: center;
+}
+
+.emoji-picker-tab:hover {
+  opacity: 0.8;
+  background: hsl(217.2 32.6% 17.5%);
+}
+
+.emoji-picker-tab.active {
+  opacity: 1;
+  background: hsl(142.1 70.6% 45.3% / 0.15);
+}
+
+.emoji-picker-label {
+  padding: 8px 14px 4px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: hsl(215 20.2% 45%);
+}
+
+.emoji-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 2px;
+  padding: 6px 10px 12px;
+  overflow-y: auto;
+  max-height: 260px;
+  scrollbar-width: thin;
+  scrollbar-color: hsl(217.2 32.6% 22%) transparent;
+}
+
+.emoji-picker-grid::-webkit-scrollbar {
+  width: 6px;
+}
+
+.emoji-picker-grid::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.emoji-picker-grid::-webkit-scrollbar-thumb {
+  background: hsl(217.2 32.6% 22%);
+  border-radius: 3px;
+}
+
+.emoji-picker-emoji {
+  padding: 4px;
+  font-size: 22px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.15s;
+  background: transparent;
+  border: none;
+  text-align: center;
+  line-height: 1.2;
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.emoji-picker-emoji:hover {
+  background: hsl(217.2 32.6% 22%);
+  transform: scale(1.2);
+}
+
+.emoji-picker-empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 24px;
+  font-size: 13px;
+  color: hsl(215 20.2% 45%);
+}
+
+/* ========================================
+   FILE PREVIEW
+   ======================================== */
+
+.file-preview-container {
+  padding: 8px 0 12px;
+}
+
+.file-preview-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  background: linear-gradient(135deg, hsl(217.2 32.6% 14%), hsl(217.2 32.6% 12%));
+  border: 1px solid hsl(217.2 32.6% 22%);
+  border-radius: 12px;
+  animation: filePreviewSlideIn 0.2s ease-out;
+}
+
+@keyframes filePreviewSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.file-preview-image-wrapper {
+  width: 56px;
+  height: 56px;
+  border-radius: 8px;
+  overflow: hidden;
+  flex-shrink: 0;
+  border: 1px solid hsl(217.2 32.6% 22%);
+}
+
+.file-preview-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.file-preview-icon-wrapper {
+  width: 56px;
+  height: 56px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: hsl(217.2 32.6% 17.5%);
+  flex-shrink: 0;
+  border: 1px solid hsl(217.2 32.6% 22%);
+}
+
+.file-preview-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.file-preview-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: hsl(210 20% 98%);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.file-preview-size {
+  font-size: 11px;
+  color: hsl(215 20.2% 55%);
+}
+
+.file-preview-remove {
+  padding: 6px;
+  border-radius: 8px;
+  color: hsl(215 20.2% 55%);
+  cursor: pointer;
+  transition: all 0.15s;
+  flex-shrink: 0;
+  background: transparent;
+  border: none;
+}
+
+.file-preview-remove:hover {
+  background: hsl(0 62.8% 30.6% / 0.3);
+  color: hsl(0 80% 65%);
+}
+
+/* ========================================
+   MESSAGE FILE ATTACHMENTS
+   ======================================== */
+
+.msg-file-attachment {
+  margin-bottom: 8px;
+}
+
+.msg-file-image {
+  max-width: 320px;
+  max-height: 300px;
+  border-radius: 12px;
+  object-fit: cover;
+  cursor: pointer;
+  transition: all 0.2s;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.msg-file-image:hover {
+  transform: scale(1.02);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
+}
+
+.msg-file-video {
+  max-width: 360px;
+  max-height: 280px;
+  border-radius: 12px;
+  background: black;
+}
+
+.msg-file-audio-wrapper {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 10px;
+}
+
+.msg-file-audio {
+  height: 36px;
+  max-width: 250px;
+}
+
+.msg-file-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.msg-file-name {
+  font-size: 11px;
+  opacity: 0.7;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 200px;
+}
+
+.msg-file-download {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  opacity: 0.6;
+  text-decoration: none;
+  color: inherit;
+  transition: opacity 0.15s;
+}
+
+.msg-file-download:hover {
+  opacity: 1;
+}
+
+.msg-file-generic {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  background: rgba(0, 0, 0, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 12px;
+  text-decoration: none;
+  color: inherit;
+  transition: all 0.15s;
+  min-width: 200px;
+}
+
+.msg-file-generic:hover {
+  background: rgba(0, 0, 0, 0.25);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+.msg-file-generic-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.msg-file-size {
+  font-size: 10px;
+  opacity: 0.5;
+}
+
+/* ========================================
+   ASK AI HEADER BUTTON
+   ======================================== */
+
+.ask-ai-header-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 16px;
+  font-size: 13px;
+  font-weight: 700;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.3s;
+  border: 1px solid;
+  letter-spacing: 0.02em;
+  margin-right: 12px;
+  background: linear-gradient(135deg, hsl(280 80% 55% / 0.15), hsl(200 90% 55% / 0.15));
+  border-color: hsl(280 60% 60% / 0.3);
+  color: hsl(280 80% 75%);
+  animation: aiButtonGlow 3s ease-in-out infinite;
+}
+
+.ask-ai-header-btn:hover {
+  background: linear-gradient(135deg, hsl(280 80% 55% / 0.25), hsl(200 90% 55% / 0.25));
+  border-color: hsl(280 60% 60% / 0.5);
+  box-shadow: 0 0 20px hsl(280 80% 55% / 0.15), 0 0 40px hsl(200 90% 55% / 0.08);
+  transform: translateY(-1px);
+}
+
+@keyframes aiButtonGlow {
+  0%, 100% {
+    box-shadow: 0 0 8px hsl(280 80% 55% / 0.1), 0 0 20px hsl(200 90% 55% / 0.05);
+  }
+  50% {
+    box-shadow: 0 0 15px hsl(280 80% 55% / 0.2), 0 0 30px hsl(200 90% 55% / 0.1);
+  }
+}
+
+/* ========================================
+   ASK AI PANEL
+   ======================================== */
+
+.ask-ai-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(4px);
+  animation: overlayFadeIn 0.2s ease-out;
+}
+
+@keyframes overlayFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.ask-ai-panel {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 420px;
+  max-width: 100vw;
+  background: linear-gradient(180deg, hsl(224 71.4% 5.5%), hsl(224 71.4% 4.1%));
+  border-left: 1px solid hsl(217.2 32.6% 17.5%);
+  box-shadow: -20px 0 60px rgba(0, 0, 0, 0.5);
+  display: flex;
+  flex-direction: column;
+  animation: aiPanelSlideIn 0.3s ease-out;
+}
+
+@keyframes aiPanelSlideIn {
+  from {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+.ask-ai-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid hsl(217.2 32.6% 15%);
+  background: linear-gradient(135deg, hsl(280 80% 55% / 0.06), hsl(200 90% 55% / 0.04));
+}
+
+.ask-ai-header-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.ask-ai-header-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, hsl(280 80% 55% / 0.2), hsl(200 90% 55% / 0.2));
+  color: hsl(280 80% 75%);
+  border: 1px solid hsl(280 60% 60% / 0.2);
+}
+
+.ask-ai-title {
+  font-size: 16px;
+  font-weight: 800;
+  background: linear-gradient(135deg, hsl(280 80% 75%), hsl(200 90% 75%));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.ask-ai-subtitle {
+  font-size: 11px;
+  color: hsl(215 20.2% 45%);
+  margin-top: 1px;
+}
+
+.ask-ai-close-btn {
+  padding: 8px;
+  border-radius: 10px;
+  color: hsl(215 20.2% 55%);
+  cursor: pointer;
+  transition: all 0.15s;
+  background: transparent;
+  border: none;
+}
+
+.ask-ai-close-btn:hover {
+  background: hsl(217.2 32.6% 17.5%);
+  color: hsl(210 20% 98%);
+}
+
+.ask-ai-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  scrollbar-width: thin;
+  scrollbar-color: hsl(217.2 32.6% 22%) transparent;
+}
+
+.ask-ai-messages::-webkit-scrollbar {
+  width: 6px;
+}
+
+.ask-ai-messages::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.ask-ai-messages::-webkit-scrollbar-thumb {
+  background: hsl(217.2 32.6% 22%);
+  border-radius: 3px;
+}
+
+.ask-ai-message {
+  display: flex;
+  gap: 10px;
+  animation: messageSlideIn 0.3s ease-out;
+}
+
+.ask-ai-message.user {
+  flex-direction: row-reverse;
+}
+
+@keyframes messageSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.ask-ai-message-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.ask-ai-message-avatar.user {
+  background: linear-gradient(135deg, hsl(142.1 70.6% 45.3% / 0.2), hsl(142.1 70.6% 45.3% / 0.1));
+  color: hsl(142.1 70.6% 45.3%);
+  border: 1px solid hsl(142.1 70.6% 45.3% / 0.2);
+}
+
+.ask-ai-message-avatar.ai {
+  background: linear-gradient(135deg, hsl(280 80% 55% / 0.2), hsl(200 90% 55% / 0.2));
+  color: hsl(280 80% 75%);
+  border: 1px solid hsl(280 60% 60% / 0.2);
+}
+
+.ask-ai-message-bubble {
+  max-width: 85%;
+  padding: 12px 16px;
+  border-radius: 16px;
+  font-size: 13px;
+  line-height: 1.6;
+  word-break: break-word;
+}
+
+.ask-ai-message-bubble.user {
+  background: linear-gradient(135deg, hsl(142.1 70.6% 45.3%), hsl(142.1 70.6% 35%));
+  color: hsl(210 20% 98%);
+  border-radius: 16px 16px 4px 16px;
+}
+
+.ask-ai-message-bubble.ai {
+  background: hsl(217.2 32.6% 12%);
+  border: 1px solid hsl(217.2 32.6% 20%);
+  color: hsl(210 20% 90%);
+  border-radius: 16px 16px 16px 4px;
+}
+
+.ask-ai-message-bubble.ai code.ai-code-inline {
+  background: hsl(217.2 32.6% 17.5%);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-family: 'Fira Code', 'Consolas', monospace;
+  border: 1px solid hsl(217.2 32.6% 22%);
+}
+
+.ask-ai-typing {
+  display: flex;
+  gap: 5px;
+  padding: 4px 0;
+}
+
+.ask-ai-typing-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: hsl(280 80% 65%);
+  animation: typingBounce 1.2s ease-in-out infinite;
+}
+
+@keyframes typingBounce {
+  0%, 60%, 100% {
+    transform: translateY(0);
+    opacity: 0.4;
+  }
+  30% {
+    transform: translateY(-8px);
+    opacity: 1;
+  }
+}
+
+.ask-ai-input-area {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 20px;
+  border-top: 1px solid hsl(217.2 32.6% 15%);
+  background: hsl(224 71.4% 5%);
+}
+
+.ask-ai-input {
+  flex: 1;
+  background: hsl(217.2 32.6% 12%);
+  border: 1px solid hsl(217.2 32.6% 20%);
+  border-radius: 12px;
+  padding: 10px 14px;
+  font-size: 13px;
+  color: hsl(210 20% 98%);
+  outline: none;
+  transition: all 0.2s;
+}
+
+.ask-ai-input::placeholder {
+  color: hsl(215 20.2% 40%);
+}
+
+.ask-ai-input:focus {
+  border-color: hsl(280 60% 55% / 0.5);
+  box-shadow: 0 0 0 3px hsl(280 60% 55% / 0.1);
+}
+
+.ask-ai-send-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  flex-shrink: 0;
+  border: none;
+  background: linear-gradient(135deg, hsl(280 80% 55%), hsl(200 90% 55%));
+  color: white;
+}
+
+.ask-ai-send-btn:hover:not(:disabled) {
+  transform: scale(1.05);
+  box-shadow: 0 4px 15px hsl(280 80% 55% / 0.3);
+}
+
+.ask-ai-send-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}

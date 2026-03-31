@@ -1,10 +1,12 @@
 import React, { useState, useEffect, useRef } from "react";
 import Header from "../components/Header";
 import { Button } from "../components/ui/button";
-import { Search, Bell, Settings, Send, Paperclip, Smile, MessageSquare, Ghost } from "lucide-react";
+import { Search, Bell, Settings, Send, Paperclip, Smile, MessageSquare, Ghost, Download, FileText, Film, Music, Archive, File, Image, X } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import api from "../lib/api";
 import io from "socket.io-client";
+import EmojiPicker from "../components/EmojiPicker";
+import FilePreview from "../components/FilePreview";
 
 const ENDPOINT = "http://localhost:5001";
 
@@ -17,9 +19,14 @@ const ChatPage = () => {
   const [socketConnected, setSocketConnected] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [incognitoMode, setIncognitoMode] = useState(false);
-  
+  const [showEmojiPicker, setShowEmojiPicker] = useState(false);
+  const [selectedFile, setSelectedFile] = useState(null);
+  const [uploading, setUploading] = useState(false);
+
   const socket = useRef(null);
   const messagesEndRef = useRef(null);
+  const fileInputRef = useRef(null);
+  const messageInputRef = useRef(null);
 
   // Auto scroll to bottom
   const scrollToBottom = () => {
@@ -38,20 +45,17 @@ const ChatPage = () => {
       socket.current.on("connected", () => setSocketConnected(true));
 
       socket.current.on("message received", async (newMessageReceived) => {
-        // We handle appending in a functional way to get latest state
         setMessages((prev) => {
-          // Only append if we are currently chatting with the sender
           return [...prev, newMessageReceived];
         });
 
-        // Trigger safe remote wipe if recipient picks up incognito packet
         if (newMessageReceived.isIncognito && newMessageReceived.recipient && newMessageReceived.recipient._id === user._id) {
           try {
-             await api.post("/messages/viewed", { messageIds: [newMessageReceived._id] });
-          } catch(e) { console.error("Could not wipe socket incognito fragment", e); }
+            await api.post("/messages/viewed", { messageIds: [newMessageReceived._id] });
+          } catch (e) { console.error("Could not wipe socket incognito fragment", e); }
         }
       });
-      
+
       return () => {
         socket.current.disconnect();
       };
@@ -79,18 +83,17 @@ const ChatPage = () => {
         const { data } = await api.get(`/messages/${activeUser._id}`);
         setMessages(data);
         socket.current.emit("join chat", activeUser._id);
-        
-        // Wipe pending incognito messages targeted to us dynamically upon first successful render read
+
         const unreadSecureIDs = data
           .filter(m => m.isIncognito && m.recipient && m.recipient._id === user._id)
           .map(m => m._id);
-          
+
         if (unreadSecureIDs.length > 0) {
           try {
             await api.post("/messages/viewed", { messageIds: unreadSecureIDs });
-          } catch(err) { console.error("Could not wipe active chat incognito logs", err); }
+          } catch (err) { console.error("Could not wipe active chat incognito logs", err); }
         }
-        
+
       } catch (error) {
         console.error("Failed to fetch messages", error);
       }
@@ -98,33 +101,141 @@ const ChatPage = () => {
     fetchMessages();
   }, [activeUser]);
 
+  // Handle emoji selection
+  const handleEmojiSelect = (emoji) => {
+    setNewMessage((prev) => prev + emoji);
+    messageInputRef.current?.focus();
+  };
+
+  // Handle file selection
+  const handleFileSelect = (e) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setSelectedFile(file);
+    }
+    e.target.value = "";
+  };
+
+  // Send message (text and/or file)
   const sendMessage = async (e) => {
     e.preventDefault();
-    if (!newMessage.trim() || !activeUser) return;
+    if ((!newMessage.trim() && !selectedFile) || !activeUser) return;
 
     try {
-      const { data } = await api.post("/messages", {
-        content: newMessage,
-        recipient: activeUser._id,
-        isIncognito: incognitoMode,
-      });
+      let data;
+
+      if (selectedFile) {
+        // Upload file with optional text
+        setUploading(true);
+        const formData = new FormData();
+        formData.append("file", selectedFile);
+        formData.append("recipient", activeUser._id);
+        formData.append("isIncognito", incognitoMode);
+        if (newMessage.trim()) {
+          formData.append("content", newMessage);
+        }
+
+        const res = await api.post("/messages/upload", formData, {
+          headers: { "Content-Type": "multipart/form-data" },
+        });
+        data = res.data;
+        setSelectedFile(null);
+        setUploading(false);
+      } else {
+        // Text-only message
+        const res = await api.post("/messages", {
+          content: newMessage,
+          recipient: activeUser._id,
+          isIncognito: incognitoMode,
+        });
+        data = res.data;
+      }
 
       setNewMessage("");
+      setShowEmojiPicker(false);
       setMessages((prev) => [...prev, data]);
 
-      // Emit socket event. The backend expects a 'chat' shape or similar to know who to send to.
-      // Based on the backend server.js implementation:
       socket.current.emit("new message", {
         ...data,
-        chat: { users: [user, activeUser] } // Mocking a chat object so backend can iterate users
+        chat: { users: [user, activeUser] }
       });
     } catch (error) {
       console.error("Failed to send message", error);
+      setUploading(false);
     }
   };
 
-  const filteredUsers = users.filter((u) => 
-    u.username.toLowerCase().includes(searchQuery.toLowerCase()) || 
+  // Render file attachment in message bubble
+  const renderFileAttachment = (m) => {
+    if (!m.fileUrl) return null;
+
+    const fileUrl = `${ENDPOINT}${m.fileUrl}`;
+    const isImage = m.fileType?.startsWith("image/");
+    const isVideo = m.fileType?.startsWith("video/");
+    const isAudio = m.fileType?.startsWith("audio/");
+
+    if (isImage) {
+      return (
+        <div className="msg-file-attachment">
+          <img src={fileUrl} alt={m.fileName} className="msg-file-image" onClick={() => window.open(fileUrl, '_blank')} />
+          <div className="msg-file-info">
+            <span className="msg-file-name">{m.fileName}</span>
+            <a href={fileUrl} download={m.fileName} className="msg-file-download" onClick={(e) => e.stopPropagation()}>
+              <Download className="w-3.5 h-3.5" /> Download
+            </a>
+          </div>
+        </div>
+      );
+    }
+
+    if (isVideo) {
+      return (
+        <div className="msg-file-attachment">
+          <video src={fileUrl} controls className="msg-file-video" />
+          <div className="msg-file-info">
+            <span className="msg-file-name">{m.fileName}</span>
+          </div>
+        </div>
+      );
+    }
+
+    if (isAudio) {
+      return (
+        <div className="msg-file-attachment">
+          <div className="msg-file-audio-wrapper">
+            <Music className="w-5 h-5 text-pink-400" />
+            <audio src={fileUrl} controls className="msg-file-audio" />
+          </div>
+          <div className="msg-file-info">
+            <span className="msg-file-name">{m.fileName}</span>
+          </div>
+        </div>
+      );
+    }
+
+    // Generic file
+    const getFileIcon = () => {
+      if (m.fileType === "application/pdf") return <FileText className="w-6 h-6 text-red-400" />;
+      if (m.fileType?.includes("zip") || m.fileType?.includes("rar")) return <Archive className="w-6 h-6 text-yellow-400" />;
+      return <File className="w-6 h-6 text-blue-400" />;
+    };
+
+    return (
+      <div className="msg-file-attachment">
+        <a href={fileUrl} download={m.fileName} className="msg-file-generic">
+          {getFileIcon()}
+          <div className="msg-file-generic-info">
+            <span className="msg-file-name">{m.fileName}</span>
+            {m.fileSize && <span className="msg-file-size">{(m.fileSize / 1024).toFixed(1)} KB</span>}
+          </div>
+          <Download className="w-4 h-4 text-muted-foreground shrink-0" />
+        </a>
+      </div>
+    );
+  };
+
+  const filteredUsers = users.filter((u) =>
+    u.username.toLowerCase().includes(searchQuery.toLowerCase()) ||
     (u.email && u.email.toLowerCase().includes(searchQuery.toLowerCase()))
   );
 
@@ -158,11 +269,10 @@ const ChatPage = () => {
                   <button
                     key={u._id}
                     onClick={() => setActiveUser(u)}
-                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all group ${
-                      activeUser?._id === u._id
+                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all group ${activeUser?._id === u._id
                         ? "bg-primary/10 text-primary shadow-sm ring-1 ring-primary/20"
                         : "text-muted-foreground hover:bg-secondary/60 hover:text-foreground hover:shadow-sm"
-                    }`}
+                      }`}
                   >
                     <div className="relative shrink-0">
                       <div className={`w-10 h-10 rounded-full flex items-center justify-center overflow-hidden uppercase text-sm font-bold shadow-sm transition-transform duration-300 group-hover:scale-105 ${activeUser?._id === u._id ? "bg-primary text-primary-foreground border border-primary/30" : "bg-linear-to-br from-secondary to-secondary/50 text-foreground border border-border/50"}`}>
@@ -233,20 +343,20 @@ const ChatPage = () => {
                 {incognitoMode && (
                   <div className="absolute inset-0 pointer-events-none bg-[radial-gradient(circle_at_center,rgba(239,68,68,0.02)_0%,transparent_100%)]"></div>
                 )}
-                
+
                 <div className="text-center my-4 relative z-10">
                   {incognitoMode ? (
-                     <div className="mx-auto flex flex-col items-center gap-2 max-w-sm">
-                       <Ghost className="h-8 w-8 text-red-500/50 mb-1" />
-                       <span className="text-xs font-semibold text-red-500/80 bg-red-500/10 px-4 py-1.5 rounded-full border border-red-500/20 backdrop-blur-md shadow-lg shadow-red-500/10">
-                         Incognito Mode Active
-                       </span>
-                       <p className="text-[10px] text-muted-foreground mt-2 max-w-[250px] mx-auto text-center leading-relaxed">Messages in this overlay self-destruct from the server instantly upon delivery. They will not persist after refresh.</p>
-                     </div>
+                    <div className="mx-auto flex flex-col items-center gap-2 max-w-sm">
+                      <Ghost className="h-8 w-8 text-red-500/50 mb-1" />
+                      <span className="text-xs font-semibold text-red-500/80 bg-red-500/10 px-4 py-1.5 rounded-full border border-red-500/20 backdrop-blur-md shadow-lg shadow-red-500/10">
+                        Incognito Mode Active
+                      </span>
+                      <p className="text-[10px] text-muted-foreground mt-2 max-w-[250px] mx-auto text-center leading-relaxed">Messages in this overlay self-destruct from the server instantly upon delivery. They will not persist after refresh.</p>
+                    </div>
                   ) : (
-                     <span className="text-xs font-medium text-muted-foreground bg-secondary/50 px-3 py-1 rounded-full border border-border/30 shadow-sm">
-                       This is the beginning of your direct message history with {activeUser.username}.
-                     </span>
+                    <span className="text-xs font-medium text-muted-foreground bg-secondary/50 px-3 py-1 rounded-full border border-border/30 shadow-sm">
+                      This is the beginning of your direct message history with {activeUser.username}.
+                    </span>
                   )}
                 </div>
 
@@ -266,21 +376,35 @@ const ChatPage = () => {
                         </div>
                         <div className={`${isSender ? (incognitoMode ? "bg-linear-to-br from-zinc-800 to-zinc-900 border-zinc-700 shadow-md shadow-black/50 text-zinc-100" : "bg-linear-to-br from-primary to-primary/80 border-primary shadow-md shadow-primary/20 text-primary-foreground") : (incognitoMode ? "bg-black/60 backdrop-blur-md border border-red-500/20 shadow-md shadow-red-500/5 text-zinc-300" : "bg-card/90 backdrop-blur-md border border-border/60 shadow-sm text-foreground")} border rounded-2xl px-4 py-3 text-sm break-words max-w-full relative overflow-hidden transition-all duration-300 hover:shadow-lg rounded-${isSender ? 'tr' : 'tl'}-sm`}>
                           {isSender && !incognitoMode && (
-                              <div className="absolute top-0 right-0 w-16 h-16 bg-white/10 rounded-full blur-2xl -mr-8 -mt-8 pointer-events-none"></div>
+                            <div className="absolute top-0 right-0 w-16 h-16 bg-white/10 rounded-full blur-2xl -mr-8 -mt-8 pointer-events-none"></div>
                           )}
                           {!isSender && incognitoMode && (
-                              <div className="absolute top-0 left-0 w-12 h-12 bg-red-500/5 rounded-full blur-xl pointer-events-none"></div>
+                            <div className="absolute top-0 left-0 w-12 h-12 bg-red-500/5 rounded-full blur-xl pointer-events-none"></div>
                           )}
-                          {!isSender && m.translatedContent ? (
-                            <div className="flex flex-col gap-1.5 relative z-10">
-                              <p className="font-medium tracking-wide leading-relaxed">{m.translatedContent}</p>
-                              <div className="flex items-center gap-2 mt-1.5 pt-1.5 border-t border-border/20">
-                                <span className="text-[9px] uppercase font-bold tracking-wider opacity-60">Original</span>
-                                <p className="text-xs opacity-80 italic line-clamp-2">{m.content}</p>
-                              </div>
-                            </div>
-                          ) : (
-                            <p className="relative z-10 font-medium tracking-wide leading-relaxed">{m.content}</p>
+
+                          {/* File Attachment */}
+                          {renderFileAttachment(m)}
+
+                          {/* Text content */}
+                          {m.content && (
+                            <>
+                              {!isSender && m.translatedContent ? (
+                                <div className="flex flex-col gap-1.5 relative z-10">
+                                  <p className="font-medium tracking-wide leading-relaxed">{m.translatedContent}</p>
+                                  <div className="flex items-center gap-2 mt-1.5 pt-1.5 border-t border-border/20">
+                                    <span className="text-[9px] uppercase font-bold tracking-wider opacity-60">Original</span>
+                                    <p className="text-xs opacity-80 italic line-clamp-2">{m.content}</p>
+                                  </div>
+                                </div>
+                              ) : (
+                                <p className="relative z-10 font-medium tracking-wide leading-relaxed">{m.content}</p>
+                              )}
+                            </>
+                          )}
+
+                          {/* Show placeholder for file-only messages without text */}
+                          {!m.content && !m.fileUrl && (
+                            <p className="relative z-10 font-medium tracking-wide leading-relaxed opacity-50 italic">Empty message</p>
                           )}
                         </div>
                       </div>
@@ -291,22 +415,57 @@ const ChatPage = () => {
               </div>
 
               {/* Input Area */}
-              <div className={`p-4 bg-background z-10 w-full overflow-hidden border-t border-border/50 transition-colors duration-500 ${incognitoMode ? 'bg-zinc-950 border-white/5' : ''}`}>
-                <form onSubmit={sendMessage} className={`relative flex items-center bg-secondary/30 border border-border rounded-xl focus-within:ring-1 transition-all overflow-hidden w-full max-w-full shadow-sm ${incognitoMode ? 'bg-zinc-900/50 border-zinc-800 focus-within:border-red-500/50 focus-within:ring-red-500/30' : 'focus-within:border-primary/50 focus-within:ring-primary/50'}`}>
-                  <button type="button" className={`p-2 sm:p-3 text-muted-foreground hover:text-foreground transition-colors shrink-0 ${incognitoMode ? 'hover:text-red-400' : ''}`}>
+              <div className={`p-4 bg-background z-10 w-full overflow-visible border-t border-border/50 transition-colors duration-500 ${incognitoMode ? 'bg-zinc-950 border-white/5' : ''}`}>
+                {/* File Preview */}
+                {selectedFile && (
+                  <FilePreview file={selectedFile} onRemove={() => setSelectedFile(null)} />
+                )}
+
+                <form onSubmit={sendMessage} className={`relative flex items-center bg-secondary/30 border border-border rounded-xl focus-within:ring-1 transition-all overflow-visible w-full max-w-full shadow-sm ${incognitoMode ? 'bg-zinc-900/50 border-zinc-800 focus-within:border-red-500/50 focus-within:ring-red-500/30' : 'focus-within:border-primary/50 focus-within:ring-primary/50'}`}>
+                  {/* File Upload Button */}
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className={`p-2 sm:p-3 text-muted-foreground hover:text-foreground transition-colors shrink-0 ${incognitoMode ? 'hover:text-red-400' : 'hover:text-primary'}`}
+                    title="Attach file"
+                  >
                     <Paperclip className="h-4 w-4 sm:h-5 sm:w-5" />
                   </button>
                   <input
+                    ref={fileInputRef}
+                    type="file"
+                    onChange={handleFileSelect}
+                    className="hidden"
+                  />
+
+                  <input
+                    ref={messageInputRef}
                     type="text"
                     value={newMessage}
                     onChange={(e) => setNewMessage(e.target.value)}
                     placeholder={incognitoMode ? `Send self-destructing message to ${activeUser.username}...` : `Message ${activeUser.username}...`}
                     className={`flex-1 bg-transparent py-2 sm:py-3 px-1 sm:px-2 text-xs sm:text-sm focus:outline-none placeholder:text-muted-foreground/70 min-w-0 ${incognitoMode ? 'text-zinc-200' : ''}`}
                   />
-                  <button type="button" className={`p-2 sm:p-3 text-muted-foreground hover:text-foreground transition-colors shrink-0 ${incognitoMode ? 'hover:text-red-400' : ''}`}>
-                    <Smile className="h-4 w-4 sm:h-5 sm:w-5" />
-                  </button>
-                  <button type="submit" disabled={!newMessage.trim()} className={`p-1.5 sm:p-2 mr-1.5 sm:mr-2 rounded-lg transition-all shadow-sm cursor-pointer hover:scale-105 active:scale-95 duration-200 shrink-0 disabled:opacity-50 disabled:pointer-events-none ${incognitoMode ? 'bg-red-600 text-white hover:bg-red-500 shadow-red-500/20' : 'bg-primary text-primary-foreground hover:bg-primary/90'}`}>
+
+                  {/* Emoji Button */}
+                  <div className="relative">
+                    <button
+                      type="button"
+                      onClick={() => setShowEmojiPicker(!showEmojiPicker)}
+                      className={`p-2 sm:p-3 text-muted-foreground hover:text-foreground transition-colors shrink-0 ${showEmojiPicker ? 'text-primary' : ''} ${incognitoMode ? 'hover:text-red-400' : 'hover:text-primary'}`}
+                      title="Add emoji"
+                    >
+                      <Smile className="h-4 w-4 sm:h-5 sm:w-5" />
+                    </button>
+                    {showEmojiPicker && (
+                      <EmojiPicker
+                        onSelect={handleEmojiSelect}
+                        onClose={() => setShowEmojiPicker(false)}
+                      />
+                    )}
+                  </div>
+
+                  <button type="submit" disabled={(!newMessage.trim() && !selectedFile) || uploading} className={`p-1.5 sm:p-2 mr-1.5 sm:mr-2 rounded-lg transition-all shadow-sm cursor-pointer hover:scale-105 active:scale-95 duration-200 shrink-0 disabled:opacity-50 disabled:pointer-events-none ${incognitoMode ? 'bg-red-600 text-white hover:bg-red-500 shadow-red-500/20' : 'bg-primary text-primary-foreground hover:bg-primary/90'}`}>
                     <Send className="h-3 w-3 sm:h-4 sm:w-4" />
                   </button>
                 </form>
